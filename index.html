@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SKILLS — Mistake System (beta)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --c:#1e9bff; --c2:#9fdcff; --glow:rgba(30,155,255,.85);
+  --line:rgba(200,230,255,.5); --text:#e6f6ff; --dim:#8fb8d6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:'Exo 2','Segoe UI',Roboto,Arial,sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(60% 40% at 20% 15%, rgba(40,110,190,.35), transparent 70%),
+    radial-gradient(50% 35% at 85% 30%, rgba(20,80,160,.35), transparent 70%),
+    radial-gradient(70% 45% at 60% 90%, rgba(30,100,180,.30), transparent 70%),
+    radial-gradient(40% 30% at 10% 80%, rgba(15,60,120,.40), transparent 70%),
+    #030b18;
+  background-attachment:fixed;
+  padding:26px 14px 92px;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ---------- holographic window ---------- */
+.holo{position:relative;max-width:680px;margin:0 auto;padding:13px 0}
+.holo.in{animation:open .35s ease-out both}
+@keyframes open{from{transform:scaleY(.03);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.holo.in{animation:none}}
+.bar{position:absolute;left:-8px;right:-8px;height:15px;z-index:2;
+  filter:drop-shadow(0 0 7px var(--glow)) drop-shadow(0 0 18px var(--glow))}
+.bar.top{top:0}
+.bar.bot{bottom:0;transform:scaleY(-1)}
+.bar i{display:block;height:100%;
+  background:linear-gradient(90deg,var(--c) 0%,var(--c2) 22%,#fff 50%,var(--c2) 78%,var(--c) 100%);
+  clip-path:polygon(0 0,28% 0,31% 45%,69% 45%,72% 0,100% 0,100% 60%,98.5% 100%,60% 100%,58.5% 72%,41.5% 72%,40% 100%,1.5% 100%,0 60%)}
+.pane{position:relative;
+  border-left:3px solid var(--c);border-right:3px solid var(--c);
+  box-shadow:-8px 0 22px -10px var(--glow),8px 0 22px -10px var(--glow),inset 0 0 60px rgba(30,155,255,.10);
+  background:
+    repeating-linear-gradient(118deg,transparent 0 46px,rgba(160,215,255,.045) 46px 47px),
+    repeating-linear-gradient(24deg,transparent 0 71px,rgba(160,215,255,.035) 71px 72px),
+    rgba(3,16,33,.82);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  padding:26px 18px 24px}
+.red{--c:#ff3355;--c2:#ffa3b3;--glow:rgba(255,51,85,.85);--line:rgba(255,215,225,.5)}
+.red .pane{background:rgba(30,6,16,.9)}
+
+.title{border:1px solid var(--line);text-align:center;padding:7px 10px 9px;margin:0 auto 18px;max-width:420px}
+.title .ru{font-size:17px;letter-spacing:.06em;line-height:1.1}
+.title .en{font-size:30px;font-weight:700;letter-spacing:.2em;margin-right:-.2em;line-height:1.1;
+  color:#dff3ff;text-shadow:0 0 8px var(--glow),0 0 20px var(--glow)}
+.label{text-align:center;font-weight:600;letter-spacing:.05em;margin:16px 0 10px;text-shadow:0 0 8px var(--glow)}
+.frame{border:1px solid var(--line);padding:14px;margin:0 0 14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;
+  border:1px solid var(--line);background:rgba(30,155,255,.05);color:inherit;font:inherit;
+  font-size:18px;letter-spacing:.04em;padding:9px 14px;text-align:left}
+button.row{cursor:pointer;margin-bottom:10px}
+button.row:hover,button.row:focus-visible{background:rgba(30,155,255,.2);outline:none;box-shadow:0 0 12px var(--glow)}
+.lv{white-space:nowrap;text-shadow:0 0 8px var(--glow)}
+.meter{height:7px;border:1px solid var(--line);margin:8px 0 4px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--c),var(--c2));box-shadow:0 0 10px var(--glow);transition:width .4s}
+.meter.thin{height:5px;margin:4px 0 10px}
+.small{font-size:13px;color:var(--dim);letter-spacing:.03em}
+.buff{font-size:17px;letter-spacing:.05em;margin:12px 0 2px;text-shadow:0 0 8px var(--glow)}
+.subhead{display:flex;justify-content:space-between;font-size:15px;margin-top:8px}
+p{margin:0 0 10px;line-height:1.45}
+
+.btn{display:inline-block;border:1px solid var(--c);background:rgba(30,155,255,.14);color:var(--text);
+  font:inherit;font-weight:600;font-size:15px;letter-spacing:.14em;text-transform:uppercase;
+  padding:11px 16px;cursor:pointer;box-shadow:0 0 10px -2px var(--glow),inset 0 0 12px -4px var(--glow)}
+.red .btn{background:rgba(255,51,85,.16)}
+.btn:hover,.btn:focus-visible{background:var(--c);color:#02101f;outline:none}
+.btn.big{display:block;width:100%;font-size:17px;padding:14px}
+.btn.ghost{border-color:var(--line);box-shadow:none;background:transparent;font-weight:400;font-size:13px;padding:9px 12px}
+.btn.on{background:var(--c);color:#02101f}
+.btn[disabled]{opacity:.4;cursor:not-allowed;background:transparent;color:var(--text)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.btns.split{justify-content:space-between;margin-top:18px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:13px;
+  padding:6px 9px;cursor:pointer;text-align:left}
+.chip:hover{background:rgba(30,155,255,.25)}
+.tabs{display:flex;margin-bottom:14px}
+.tabs .btn{flex:1;box-shadow:none}
+
+label{display:block;font-size:13px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin:12px 0 5px}
+input[type=text],input[type=number]{width:100%;background:rgba(0,10,25,.6);border:1px solid var(--line);
+  color:var(--text);font:inherit;font-size:16px;padding:10px 12px;border-radius:0}
+input:focus{outline:none;border-color:var(--c2);box-shadow:0 0 12px var(--glow)}
+.err{color:#ff8fa3;font-size:14px;margin:10px 0 0;min-height:1em}
+
+.entry{border-top:1px solid rgba(200,230,255,.2);padding:10px 0}
+.entry:first-child{border-top:0}
+.entry .what{font-weight:600}
+.tag{font-size:12px;border:1px solid var(--line);padding:1px 6px;margin-left:6px;white-space:nowrap}
+.tag.new{border-color:var(--c2);color:var(--c2)}
+
+.overlay{position:fixed;inset:0;background:rgba(1,5,12,.8);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20;overflow:auto}
+.overlay .holo{width:100%;max-width:520px}
+.nhead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.nicon{flex:none;width:44px;height:44px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.nicon b{width:26px;height:26px;border:2px solid var(--text);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px}
+.nhead .title{flex:1;margin:0;max-width:none}
+.nhead .title .en{font-size:22px}
+.nhead .title .ru{font-size:13px}
+
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;
+  border:1px solid var(--c2);background:rgba(3,16,33,.95);padding:9px 16px;font-weight:600;letter-spacing:.08em;
+  box-shadow:0 0 18px var(--glow);animation:toast 2.4s ease forwards;pointer-events:none;white-space:nowrap}
+@keyframes toast{0%{opacity:0;top:0}12%{opacity:1;top:14px}80%{opacity:1}100%{opacity:0}}
+
+.hint{position:fixed;left:0;right:0;bottom:0;z-index:10;text-align:center;font-size:13px;letter-spacing:.04em;
+  color:var(--c2);background:rgba(2,9,20,.92);border-top:1px solid rgba(30,155,255,.5);
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));text-shadow:0 0 8px var(--glow)}
+
+@media (max-width:480px){
+  .title .en{font-size:24px}
+  .pane{padding:22px 12px 20px}
+  .row{font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<div class="hint">Don't be afraid to experiment — experimentation is the best way to learn from mistakes.</div>
+
+<script>
+/* ================= data ================= */
+var KEY = 'mistake-system-v1';
+var MAX = 5;
+var LEVEL_NEED = [10, 30, 60, 100, 150]; // XP to go from Lv.N to Lv.N+1
+var XP_NEW = 1.5, XP_REPEAT = 1;
+
+var PACKS = [
+  { name: 'Apex Legends', keys: ['apex', 'shooter', 'fps', 'апекс'], subs: [
+    { name: 'Aim', mistakes: ['Missed an easy one-clip', 'Panic-sprayed instead of tracking', 'Lost to recoil at range', 'Crosshair was at the floor', 'Stood still while shooting', 'Wrong weapon for the range', 'Reloaded in the open mid-fight'] },
+    { name: 'Movement', mistakes: ['Got caught in the open', 'Peeked the same angle twice', 'Did not use cover', 'Pushed with no escape route', 'Wasted my movement ability', 'Ran in a straight line', 'Healed with no cover'] },
+    { name: 'Game sense', mistakes: ['Pushed alone, away from the team', 'Got third-partied', 'Took a fight I could not win', 'Ignored the ring timer', 'Did not hear or check a flank', 'Looted too long', 'Did not ping or call the enemy'] }
+  ]},
+  { name: 'Strength', keys: ['strength', 'gym', 'fitness', 'body', 'workout', 'sport', 'physical', 'muscle', 'сила', 'спорт', 'тело', 'зал', 'трен'], subs: [
+    { name: 'Training', mistakes: ['Skipped the warm-up', 'Too much weight, bad form', 'Did not write down the weights', 'Skipped a planned workout', 'Changed the program too early', 'Rushed the reps', 'Only trained what I like'] },
+    { name: 'Recovery', mistakes: ['Slept less than 7 hours', 'Trained the same muscle two days in a row', 'Ignored pain and kept going', 'No rest day this week', 'No stretching after'] },
+    { name: 'Nutrition', mistakes: ['Not enough protein', 'Skipped a meal', 'Barely drank water', 'Ate junk after training', 'Trained on an empty stomach and felt weak', 'Did not track what I ate'] }
+  ]},
+  { name: 'Programming', keys: ['programming', 'coding', 'code', 'developer', 'javascript', 'python', 'програм', 'код'], subs: [
+    { name: 'Writing code', mistakes: ['Copied code I did not understand', 'Wrote too much before running it', 'Bad variable names confused me later', 'Repeated the same code in many places', 'Did not save or commit before a big change'] },
+    { name: 'Debugging', mistakes: ['Did not read the error message', 'Changed things at random', 'Fixed the symptom, not the cause', 'Did not check the console', 'Assumed instead of testing'] },
+    { name: 'Planning', mistakes: ['Started coding with no plan', 'Tried to build everything at once', 'Tutorial after tutorial, no own project', 'Picked a task far too big', 'Did not break the task into steps'] }
+  ]}
+];
+
+var S = load();
+var V = { name: 'list' };   // current screen
+var M = null;               // current notification
+if (!S.seenIntro) M = { type: 'intro' };
+
+function load() {
+  try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && d.skills) return d; } catch (e) {}
+  return { skills: [], seenIntro: false };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ================= helpers ================= */
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function norm(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+function fmt(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1); }
+function skill(id) { return S.skills.filter(function (s) { return s.id === id; })[0]; }
+function need(s) { return s.level >= MAX ? null : (s.level > 0 && s.customNeed) || LEVEL_NEED[s.level]; }
+function lvText(s) { return 'Lv.' + s.level; }
+function pct(a, b) { return Math.max(0, Math.min(100, b ? a / b * 100 : 0)); }
+
+function matchPack(q) {
+  q = norm(q);
+  if (q.length < 2) return -1;
+  for (var i = 0; i < PACKS.length; i++) {
+    var p = PACKS[i];
+    if (norm(p.name).indexOf(q) === 0) return i;
+    for (var k = 0; k < p.keys.length; k++) {
+      if (q.indexOf(p.keys[k]) !== -1 || (q.length >= 3 && p.keys[k].indexOf(q) === 0)) return i;
+    }
+  }
+  return -1;
+}
+
+// mistakes logged since the last level-up, grouped by sub-skill (or by tag at Lv.0)
+function breakdown(s) {
+  var map = {}, order = [], total = 0;
+  s.log.slice(s.levelStart).forEach(function (m) {
+    var k = norm(m.sub);
+    if (!map[k]) { map[k] = { name: m.sub, count: 0, xp: 0 }; order.push(k); }
+    map[k].count++; map[k].xp += m.xp; total++;
+  });
+  return { list: order.map(function (k) { return map[k]; }).sort(function (a, b) { return b.count - a.count; }), total: total, map: map };
+}
+
+function addMistake(s, m) {
+  var seen = s.log.some(function (x) { return norm(x.what) === norm(m.what); });
+  m.isNew = !seen;
+  m.xp = seen ? XP_REPEAT : XP_NEW;
+  m.t = Date.now();
+  s.log.push(m);
+  s.xp += m.xp;
+  toast('+' + fmt(m.xp) + ' XP' + (m.isNew ? ' — NEW MISTAKE' : ''));
+  checkLevel(s);
+  save();
+}
+
+function checkLevel(s) {
+  if (s.level === 0) {
+    if (s.xp >= need(s)) openSubsChoice(s);
+    return;
+  }
+  var stats = null, from = s.level;
+  while (s.level < MAX && s.xp >= need(s)) {
+    if (!stats) stats = breakdown(s);
+    s.xp -= need(s);
+    s.level++;
+    s.levelStart = s.log.length;
+  }
+  if (s.level > from) M = { type: 'levelup', id: s.id, stats: stats };
+}
+
+function openSubsChoice(s) {
+  var top = breakdown(s).list.slice(0, 3).map(function (x) { return x.name; });
+  V.form = { s0: top[0] || '', s1: top[1] || '', s2: top[2] || '' };
+  M = { type: 'subs', id: s.id };
+}
+
+function toast(text) {
+  document.getElementById('toast').innerHTML = '<div class="toast">' + esc(text) + '</div>';
+}
+
+/* ================= screens ================= */
+function win(ru, en, body, cls) {
+  return '<div class="holo ' + (cls || '') + '"><div class="bar top"><i></i></div><div class="pane">' +
+    (en ? '<div class="title"><div class="ru">' + ru + '</div><div class="en">' + en + '</div></div>' : '') +
+    body + '</div><div class="bar bot"><i></i></div></div>';
+}
+
+function listScreen() {
+  var h = '<div class="label">[Your Skills]</div>';
+  if (!S.skills.length) {
+    h += '<div class="frame"><p>No skills yet.</p><p class="small">Pick one thing you want to get better at. You level it up by making mistakes and understanding them.</p></div>';
+  }
+  S.skills.forEach(function (s) {
+    var n = need(s);
+    h += '<button class="row" data-a="open" data-id="' + s.id + '"><span>' + esc(s.name) + '</span><span class="lv">' +
+      (n ? fmt(s.xp) + '/' + n + ' XP &nbsp; ' : '') + lvText(s) + '</span></button>';
+  });
+  h += '<button class="btn big" data-a="new">+ New skill</button>';
+  if (S.skills.length) h += '<div class="btns split"><span></span><button class="btn ghost" data-a="reset">Reset all data</button></div>';
+  return win('НАВЫКИ', 'SKILLS', h);
+}
+
+function newScreen() {
+  var tab = V.tab || 'system';
+  var h = '<form data-submit="' + (tab === 'system' ? 'createSystem' : 'createBuilder') + '">' +
+    '<label for="q">Which skill do you want to level up?</label>' +
+    '<input type="text" id="q" data-f="q" maxlength="40" autocomplete="off" placeholder="e.g. Apex, Strength, Programming" value="' + esc(V.form.q || '') + '">' +
+    '<div class="btns">' + PACKS.map(function (p, i) { return '<button type="button" class="chip" data-a="pick" data-i="' + i + '">' + esc(p.name) + '</button>'; }).join('') + '</div>' +
+    '<div class="tabs"><button type="button" class="btn ' + (tab === 'system' ? 'on' : '') + '" data-a="tab" data-t="system">System</button>' +
+    '<button type="button" class="btn ' + (tab === 'builder' ? 'on' : '') + '" data-a="tab" data-t="builder">Builder</button></div>';
+  if (tab === 'system') {
+    h += '<div id="sysbox">' + sysBox() + '</div>';
+  } else {
+    h += '<div class="frame"><p class="small">Build it yourself: name the 3 areas where you make the most mistakes.</p>' +
+      [0, 1, 2].map(function (i) {
+        return '<label for="b' + i + '">Sub-skill ' + (i + 1) + '</label><input type="text" id="b' + i + '" data-f="b' + i + '" maxlength="30" autocomplete="off" value="' + esc(V.form['b' + i] || '') + '">';
+      }).join('') + '</div>' +
+      '<button class="btn big">Create skill</button>';
+  }
+  h += '<div class="err">' + esc(V.err || '') + '</div></form>' +
+    '<div class="btns split"><button class="btn ghost" data-a="list">&lt; Back</button></div>';
+  return win('НОВЫЙ НАВЫК', 'NEW SKILL', h);
+}
+
+function sysBox() {
+  var q = (V.form.q || '').trim();
+  if (!q) return '<div class="frame"><p class="small">Type a skill above. If the System knows it, it shows the 3 areas where beginners make the most mistakes.</p></div>';
+  var i = matchPack(q);
+  if (i >= 0) {
+    var p = PACKS[i];
+    return '<div class="label">[System suggestion]</div><div class="frame">' +
+      '<div class="row"><span>' + esc(p.name) + '</span><span class="lv">Lv.1</span></div>' +
+      p.subs.map(function (s) { return '<div class="subhead"><span>' + esc(s.name) + '</span><span class="small">' + s.mistakes.length + ' typical mistakes</span></div>'; }).join('') +
+      '</div><button class="btn big">Start this skill</button>';
+  }
+  return '<div class="label">[Unknown skill]</div><div class="frame">' +
+    '<div class="row"><span>' + esc(q) + '</span><span class="lv">Lv.0</span></div>' +
+    '<p class="small" style="margin-top:10px">The System does not know this skill yet. No problem: start in training. Log your first mistakes with a one-word area for each, and your 3 sub-skills will come from them.</p>' +
+    '</div><button class="btn big">Start training (Lv.0)</button>' +
+    '<p class="small" style="margin-top:10px">Already know your 3 sub-skills? Use the Builder tab.</p>';
+}
+
+function skillScreen() {
+  var s = skill(V.id);
+  if (!s) { V = { name: 'list' }; return listScreen(); }
+  var n = need(s), b = breakdown(s), h = '';
+  h += '<div class="label">[' + (s.level === 0 ? 'Training' : s.level >= MAX ? 'Expert Skill' : 'Active Skill') + ']</div><div class="frame">' +
+    '<div class="row"><span>' + esc(s.name) + '</span><span class="lv">' + lvText(s) + '</span></div>';
+  if (n) {
+    h += '<div class="meter"><i style="width:' + pct(s.xp, n) + '%"></i></div>' +
+      '<div class="small">XP: ' + fmt(s.xp) + ' / ' + n + ' to Lv.' + (s.level + 1) + '</div>';
+  } else {
+    h += '<div class="small" style="margin-top:8px">Max level reached. ' + s.log.length + ' mistakes analysed.</div>';
+  }
+  h += '<div class="buff">-Buff: NEW MISTAKE &times;' + XP_NEW + ' XP</div><div class="small">A mistake you have logged before gives ' + XP_REPEAT + ' XP.</div>';
+  if (s.level === 0) {
+    h += '<p class="small" style="margin-top:12px">Training: log mistakes and give each one a one-word area. Your 3 sub-skills will come from the areas you use most.</p>';
+    b.list.forEach(function (x) { h += '<div class="subhead"><span>' + esc(x.name) + '</span><span>' + x.count + '</span></div>'; });
+  } else {
+    var per = n ? n / s.subs.length : 0;
+    s.subs.forEach(function (name) {
+      var x = b.map[norm(name)] || { xp: 0, count: 0 };
+      h += '<div class="subhead"><span>' + esc(name) + '</span><span>' + (n ? fmt(x.xp) + ' / ' + fmt(per) : x.count) + '</span></div>' +
+        '<div class="meter thin"><i style="width:' + pct(x.xp, per) + '%"></i></div>';
+    });
+    var o = b.map['other'];
+    if (o) h += '<div class="subhead"><span class="small">Other (fits no sub-skill)</span><span class="small">' + fmt(o.xp) + ' XP</span></div>';
+  }
+  h += '</div>';
+  if (s.level === 0 && s.xp >= n) h += '<button class="btn big" data-a="chooseSubs">Training complete — choose sub-skills</button>';
+  else h += '<button class="btn big" data-a="logOpen">Log a mistake</button>';
+
+  h += '<div class="label">[Mistake Log]</div><div class="frame">';
+  if (!s.log.length) h += '<p class="small" style="margin:0">Empty. Go and try something. When it goes wrong, come back and write it down.</p>';
+  s.log.slice().reverse().slice(0, 30).forEach(function (m) {
+    h += '<div class="entry"><div class="what">' + esc(m.what) + '<span class="tag">' + esc(m.sub) + '</span>' +
+      '<span class="tag' + (m.isNew ? ' new' : '') + '">+' + fmt(m.xp) + ' XP' + (m.isNew ? ' NEW' : '') + '</span></div>' +
+      '<div class="small">Why: ' + esc(m.why) + '</div>' + (m.next ? '<div class="small">Next time: ' + esc(m.next) + '</div>' : '') + '</div>';
+  });
+  h += '</div><div class="btns split"><button class="btn ghost" data-a="list">&lt; Back</button><span>' +
+    (s.level >= 1 ? '<button class="btn ghost" data-a="custom"' + (s.level < 3 ? ' disabled title="Unlocks at Lv.3"' : '') + '>Customize' + (s.level < 3 ? ' (Lv.3)' : '') + '</button> ' : '') +
+    '<button class="btn ghost" data-a="del">Delete</button></span></div>';
+  return win('НАВЫК', 'SKILL', h);
+}
+
+function logScreen() {
+  var s = skill(V.id), f = V.form, h = '<form data-submit="submitLog">';
+  if (s.level === 0) {
+    var tags = breakdown(s).list;
+    h += '<label for="sub">Area (one word, e.g. "aim", "sleep")</label>' +
+      '<input type="text" id="sub" data-f="sub" maxlength="24" autocomplete="off" value="' + esc(f.sub || '') + '">';
+    if (tags.length) h += '<div class="btns">' + tags.map(function (x) { return '<button type="button" class="chip" data-a="fill" data-f="sub" data-v="' + esc(x.name) + '">' + esc(x.name) + '</button>'; }).join('') + '</div>';
+  } else {
+    h += '<label>Where was the mistake?</label><div class="btns">' +
+      s.subs.concat(['Other']).map(function (name) {
+        return '<button type="button" class="btn ghost ' + (f.sub === name ? 'on' : '') + '" data-a="setSub" data-v="' + esc(name) + '">' + esc(name) + '</button>';
+      }).join('') + '</div>';
+    var idx = s.subs.indexOf(f.sub), pack = s.pack != null ? PACKS[s.pack] : null;
+    if (pack && idx >= 0 && pack.subs[idx]) {
+      h += '<div class="small">Typical mistakes — tap one or write your own:</div><div class="btns">' +
+        pack.subs[idx].mistakes.map(function (t) { return '<button type="button" class="chip" data-a="fill" data-f="what" data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
+    }
+  }
+  h += '<label for="what">What went wrong?</label><input type="text" id="what" data-f="what" maxlength="120" autocomplete="off" value="' + esc(f.what || '') + '">' +
+    '<label for="why">Why did it happen?</label><input type="text" id="why" data-f="why" maxlength="160" autocomplete="off" value="' + esc(f.why || '') + '">' +
+    '<label for="next">What will I try next time? (optional)</label><input type="text" id="next" data-f="next" maxlength="160" autocomplete="off" value="' + esc(f.next || '') + '">' +
+    '<div class="err">' + esc(V.err || '') + '</div>' +
+    '<div class="btns split"><button type="button" class="btn ghost" data-a="open" data-id="' + s.id + '">&lt; Cancel</button><button class="btn">Get XP</button></div></form>';
+  return win('ОШИБКА', 'MISTAKE', '<div class="label">[' + esc(s.name) + ' — ' + lvText(s) + ']</div>' + h);
+}
+
+function customScreen() {
+  var s = skill(V.id), f = V.form;
+  var h = '<form data-submit="customSave"><div class="label">[' + esc(s.name) + ' — ' + lvText(s) + ']</div><div class="frame">' +
+    s.subs.map(function (name, i) {
+      return '<label for="c' + i + '">Sub-skill ' + (i + 1) + '</label><input type="text" id="c' + i + '" data-f="c' + i + '" maxlength="30" autocomplete="off" value="' + esc(f['c' + i]) + '">';
+    }).join('') +
+    '<label for="cn">XP needed for each next level (empty = default)</label><input type="number" id="cn" data-f="cn" min="5" max="999" inputmode="numeric" value="' + esc(f.cn || '') + '">' +
+    '</div><div class="err">' + esc(V.err || '') + '</div>' +
+    '<div class="btns split"><button type="button" class="btn ghost" data-a="open" data-id="' + s.id + '">&lt; Cancel</button><button class="btn">Save</button></div></form>';
+  return win('НАСТРОЙКА', 'CUSTOMIZE', h);
+}
+
+function modalHtml() {
+  if (!M) return '';
+  var head = '<div class="nhead"><div class="nicon"><b>!</b></div><div class="title"><div class="en">NOTIFICATION</div><div class="ru">УВЕДОМЛЕНИЕ</div></div></div>';
+  var body = '', cls = 'red';
+  if (M.type === 'intro') {
+    cls = '';
+    body = '<p><b>Welcome, Player.</b></p>' +
+      '<p>Here you do not level up by hours. You level up by <b>mistakes you understood</b>.</p>' +
+      '<p class="small">1. Pick a skill.<br>2. Go and do it. Something goes wrong.<br>3. Write what went wrong and why. Get XP.<br>4. Enough XP = next level.</p>' +
+      '<button class="btn big" data-a="closeModal">Start</button>';
+  } else if (M.type === 'subs') {
+    var s = skill(M.id);
+    body = '<p><b>Training complete.</b></p><p class="small">These are the areas where you made the most mistakes. They become the 3 sub-skills of "' + esc(s.name) + '". Change them if you want.</p>' +
+      '<form data-submit="confirmSubs">' + [0, 1, 2].map(function (i) {
+        return '<label for="s' + i + '">Sub-skill ' + (i + 1) + '</label><input type="text" id="s' + i + '" data-f="s' + i + '" maxlength="30" autocomplete="off" value="' + esc(V.form['s' + i] || '') + '">';
+      }).join('') + '<div class="err">' + esc(V.err || '') + '</div><button class="btn big" style="margin-top:10px">Confirm — go to Lv.1</button></form>';
+  } else if (M.type === 'levelup') {
+    var sk = skill(M.id);
+    body = '<p><b>LEVEL UP.</b> "' + esc(sk.name) + '" is now ' + lvText(sk) + (sk.level >= MAX ? ' — EXPERT.' : '.') + '</p>';
+    if (M.stats && M.stats.total) {
+      body += '<p class="small">Where your mistakes were on the last level:</p>' + M.stats.list.map(function (x) {
+        var p = Math.round(x.count / M.stats.total * 100);
+        return '<div class="subhead"><span>' + esc(x.name) + '</span><span>' + p + '% (' + x.count + ')</span></div><div class="meter thin"><i style="width:' + p + '%"></i></div>';
+      }).join('');
+    }
+    if (sk.level === 3) body += '<p class="small">Unlocked: you can now customize this skill (rename sub-skills, change XP per level).</p>';
+    body += '<button class="btn big" data-a="closeModal" style="margin-top:8px">OK</button>';
+  }
+  return '<div class="overlay">' + win('', '', head + body, cls) + '</div>';
+}
+
+var shownScreen = null, shownModal = null;
+function render() {
+  V.form = V.form || {};
+  var h = V.name === 'new' ? newScreen() : V.name === 'skill' ? skillScreen() : V.name === 'log' ? logScreen() : V.name === 'custom' ? customScreen() : listScreen();
+  var app = document.getElementById('app'), modal = document.getElementById('modal');
+  app.innerHTML = h;
+  modal.innerHTML = modalHtml();
+  // play the "window opens" animation only when the screen or notification changes
+  if (shownScreen !== V.name) app.firstChild.classList.add('in');
+  if (M && shownModal !== M) modal.querySelector('.holo').classList.add('in');
+  shownScreen = V.name; shownModal = M;
+}
+function go(v) { V = v; V.form = V.form || {}; render(); window.scrollTo(0, 0); }
+
+/* ================= actions ================= */
+function createSkill(name, subs, pack) {
+  var s = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, level: subs.length ? 1 : 0, xp: 0, subs: subs, pack: pack, log: [], levelStart: 0, customNeed: null };
+  S.skills.push(s); save();
+  go({ name: 'skill', id: s.id });
+}
+function threeSubs(prefix) {
+  var subs = [0, 1, 2].map(function (i) { return (V.form[prefix + i] || '').trim(); });
+  if (subs.some(function (x) { return !x; })) return 'Fill in all 3 sub-skills.';
+  if (subs.some(function (x) { return norm(x) === 'other'; })) return '"Other" is already used by the System. Pick another name.';
+  if (new Set(subs.map(norm)).size < 3) return 'The 3 sub-skills must be different.';
+  return subs;
+}
+
+var ACTIONS = {
+  list: function () { go({ name: 'list' }); },
+  'new': function () { go({ name: 'new', tab: 'system' }); },
+  open: function (d) { go({ name: 'skill', id: d.id }); },
+  tab: function (d) { V.tab = d.t; V.err = ''; render(); },
+  pick: function (d) { V.form.q = PACKS[+d.i].name; V.tab = 'system'; V.err = ''; render(); },
+  createSystem: function () {
+    var q = (V.form.q || '').trim();
+    if (!q) { V.err = 'Type the skill first.'; return render(); }
+    var i = matchPack(q);
+    if (i >= 0) createSkill(PACKS[i].name, PACKS[i].subs.map(function (x) { return x.name; }), i);
+    else createSkill(q, [], null);
+  },
+  createBuilder: function () {
+    var q = (V.form.q || '').trim();
+    if (!q) { V.err = 'Type the skill first.'; return render(); }
+    var subs = threeSubs('b');
+    if (typeof subs === 'string') { V.err = subs; return render(); }
+    createSkill(q, subs, null);
+  },
+  logOpen: function () { go({ name: 'log', id: V.id }); },
+  setSub: function (d) { V.form.sub = d.v; V.err = ''; render(); },
+  fill: function (d) { V.form[d.f] = d.v; render(); var el = document.getElementById(d.f === 'what' ? 'why' : 'what'); if (el) el.focus(); },
+  submitLog: function () {
+    var s = skill(V.id), f = V.form;
+    var m = { sub: (f.sub || '').trim(), what: (f.what || '').trim(), why: (f.why || '').trim(), next: (f.next || '').trim() };
+    if (!m.sub) { V.err = s.level === 0 ? 'Give the mistake an area (one word).' : 'Pick where the mistake was.'; return render(); }
+    if (!m.what) { V.err = 'Write what went wrong.'; return render(); }
+    if (!m.why) { V.err = 'Write why it happened. That is the part that levels you up.'; return render(); }
+    V = { name: 'skill', id: s.id, form: {} };
+    addMistake(s, m);
+    render(); window.scrollTo(0, 0);
+  },
+  chooseSubs: function () { openSubsChoice(skill(V.id)); render(); },
+  confirmSubs: function () {
+    var s = skill(M.id), subs = threeSubs('s');
+    if (typeof subs === 'string') { V.err = subs; return render(); }
+    s.xp -= need(s); s.subs = subs; s.level = 1; s.levelStart = s.log.length;
+    V.err = ''; V.form = {};
+    M = { type: 'levelup', id: s.id, stats: null };
+    checkLevel(s); save(); render();
+  },
+  custom: function () {
+    var s = skill(V.id), f = { cn: s.customNeed || '' };
+    s.subs.forEach(function (n, i) { f['c' + i] = n; });
+    go({ name: 'custom', id: s.id, form: f });
+  },
+  customSave: function () {
+    var s = skill(V.id), subs = threeSubs('c');
+    if (typeof subs === 'string') { V.err = subs; return render(); }
+    var cn = String(V.form.cn || '').trim(), num = cn ? Math.round(+cn) : null;
+    if (cn && !(num >= 5 && num <= 999)) { V.err = 'XP per level must be a number from 5 to 999.'; return render(); }
+    s.subs.forEach(function (old, i) {
+      if (old !== subs[i]) s.log.forEach(function (m) { if (norm(m.sub) === norm(old)) m.sub = subs[i]; });
+    });
+    if (subs.join('|') !== s.subs.join('|')) s.pack = null;
+    s.subs = subs; s.customNeed = num;
+    V = { name: 'skill', id: s.id, form: {} };
+    checkLevel(s); save(); render();
+  },
+  del: function () {
+    var s = skill(V.id);
+    if (!confirm('Delete "' + s.name + '" and its whole mistake log?')) return;
+    S.skills = S.skills.filter(function (x) { return x.id !== s.id; }); save();
+    go({ name: 'list' });
+  },
+  reset: function () {
+    if (!confirm('Delete ALL skills and mistakes?')) return;
+    S = { skills: [], seenIntro: true }; save(); go({ name: 'list' });
+  },
+  closeModal: function () { M = null; S.seenIntro = true; save(); render(); }
+};
+
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-a]');
+  if (!el || el.disabled) return;
+  e.preventDefault();
+  ACTIONS[el.dataset.a](el.dataset);
+});
+document.addEventListener('submit', function (e) {
+  e.preventDefault();
+  var a = e.target.dataset.submit;
+  if (a) ACTIONS[a]();
+});
+document.addEventListener('input', function (e) {
+  var f = e.target.dataset.f;
+  if (!f) return;
+  V.form[f] = e.target.value;
+  if (f === 'q') { var box = document.getElementById('sysbox'); if (box) box.innerHTML = sysBox(); }
+});
+
+render();
+</script>
+</body>
+</html>
