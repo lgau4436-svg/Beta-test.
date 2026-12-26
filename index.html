@@ -30,9 +30,14 @@ body{
 
 /* ---------- holographic window ---------- */
 .holo{position:relative;max-width:680px;margin:0 auto;padding:13px 0}
-.holo.in{animation:open .35s ease-out both}
-@keyframes open{from{transform:scaleY(.03);opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.holo.in{animation:none}}
+/* the window opens from its centre line; content is revealed, never moved, so taps always land */
+.holo.in .pane{animation:paneOpen .35s ease-out both}
+.holo.in .bar.top{animation:barTop .35s ease-out both}
+.holo.in .bar.bot{animation:barBot .35s ease-out both}
+@keyframes paneOpen{from{clip-path:inset(50% -30px)}to{clip-path:inset(0 -30px)}}
+@keyframes barTop{from{top:calc(50% - 8px)}to{top:0}}
+@keyframes barBot{from{bottom:calc(50% - 8px)}to{bottom:0}}
+@media (prefers-reduced-motion:reduce){.holo.in .pane,.holo.in .bar{animation:none}}
 .bar{position:absolute;left:-8px;right:-8px;height:15px;z-index:2;
   filter:drop-shadow(0 0 7px var(--glow)) drop-shadow(0 0 18px var(--glow))}
 .bar.top{top:0}
@@ -93,6 +98,8 @@ label{display:block;font-size:13px;color:var(--dim);letter-spacing:.06em;text-tr
 input[type=text],input[type=number]{width:100%;background:rgba(0,10,25,.6);border:1px solid var(--line);
   color:var(--text);font:inherit;font-size:16px;padding:10px 12px;border-radius:0}
 input:focus{outline:none;border-color:var(--c2);box-shadow:0 0 12px var(--glow)}
+.check{display:flex;gap:10px;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:15px;color:var(--text);margin:10px 0 0;cursor:pointer}
+.check input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:var(--c)}
 .err{color:#ff8fa3;font-size:14px;margin:10px 0 0;min-height:1em}
 
 .entry{border-top:1px solid rgba(200,230,255,.2);padding:10px 0}
@@ -138,22 +145,34 @@ var KEY = 'mistake-system-v1';
 var MAX = 5;
 var LEVEL_NEED = [10, 30, 60, 100, 150]; // XP to go from Lv.N to Lv.N+1
 var XP_NEW = 1.5, XP_REPEAT = 1;
+var OTHER_LIMIT = 5;  // this many "Other" mistakes on one level -> suggest a new sub-skill
+var MAX_SUBS = 5;
+var TITLES = [[0, 'Newcomer'], [1, 'Beginner'], [10, 'Experimenter'], [30, 'Fearless'], [100, 'Analyst'], [300, 'Master of Mistakes']]; // [mistakes analysed, title]
 
 var PACKS = [
   { name: 'Apex Legends', keys: ['apex', 'shooter', 'fps', 'апекс'], subs: [
-    { name: 'Aim', mistakes: ['Missed an easy one-clip', 'Panic-sprayed instead of tracking', 'Lost to recoil at range', 'Crosshair was at the floor', 'Stood still while shooting', 'Wrong weapon for the range', 'Reloaded in the open mid-fight'] },
-    { name: 'Movement', mistakes: ['Got caught in the open', 'Peeked the same angle twice', 'Did not use cover', 'Pushed with no escape route', 'Wasted my movement ability', 'Ran in a straight line', 'Healed with no cover'] },
-    { name: 'Game sense', mistakes: ['Pushed alone, away from the team', 'Got third-partied', 'Took a fight I could not win', 'Ignored the ring timer', 'Did not hear or check a flank', 'Looted too long', 'Did not ping or call the enemy'] }
+    { name: 'Aim', mistakes: ['Missed an easy one-clip', 'Panic-sprayed instead of tracking', 'Lost to recoil at range', 'Crosshair was at the floor', 'Stood still while shooting', 'Wrong weapon for the range', 'Reloaded in the open mid-fight'],
+      mistakes2: ['Reloaded instead of swapping weapons', 'Opened fire too early and gave away my position', 'Did not strafe in a 1v1', 'Did not pre-aim the corner', 'Over-flicked at close range'] },
+    { name: 'Movement', mistakes: ['Got caught in the open', 'Peeked the same angle twice', 'Did not use cover', 'Pushed with no escape route', 'Wasted my movement ability', 'Ran in a straight line', 'Healed with no cover'],
+      mistakes2: ['Lost the high ground', 'Re-peeked with a broken shield', 'Used the same escape path twice', 'Stayed in one fighting spot too long', 'Did not reposition after a knock'] },
+    { name: 'Game sense', mistakes: ['Pushed alone, away from the team', 'Got third-partied', 'Took a fight I could not win', 'Ignored the ring timer', 'Did not hear or check a flank', 'Looted too long', 'Did not ping or call the enemy'],
+      mistakes2: ['Did not count enemy abilities and ultimates', 'Pushed before the team was ready', 'Rotated late and got blocked at the ring', 'Chased a kill and lost my position', 'Did not track how many enemies were down'] }
   ]},
   { name: 'Strength', keys: ['strength', 'gym', 'fitness', 'body', 'workout', 'sport', 'physical', 'muscle', 'сила', 'спорт', 'тело', 'зал', 'трен'], subs: [
-    { name: 'Training', mistakes: ['Skipped the warm-up', 'Too much weight, bad form', 'Did not write down the weights', 'Skipped a planned workout', 'Changed the program too early', 'Rushed the reps', 'Only trained what I like'] },
-    { name: 'Recovery', mistakes: ['Slept less than 7 hours', 'Trained the same muscle two days in a row', 'Ignored pain and kept going', 'No rest day this week', 'No stretching after'] },
-    { name: 'Nutrition', mistakes: ['Not enough protein', 'Skipped a meal', 'Barely drank water', 'Ate junk after training', 'Trained on an empty stomach and felt weak', 'Did not track what I ate'] }
+    { name: 'Training', mistakes: ['Skipped the warm-up', 'Too much weight, bad form', 'Did not write down the weights', 'Skipped a planned workout', 'Changed the program too early', 'Rushed the reps', 'Only trained what I like'],
+      mistakes2: ['Same weights for weeks, no progression', 'Kept skipping the lift I hate', 'Went to failure on every set', 'Cut the range of motion to lift more', 'No lighter week after weeks of heavy work'] },
+    { name: 'Recovery', mistakes: ['Slept less than 7 hours', 'Trained the same muscle two days in a row', 'Ignored pain and kept going', 'No rest day this week', 'No stretching after'],
+      mistakes2: ['Trained hard while ill or exhausted', 'Bad sleep before a heavy day', 'Added extra sessions instead of resting', 'Ignored a small pain for weeks', 'No easy week planned'] },
+    { name: 'Nutrition', mistakes: ['Not enough protein', 'Skipped a meal', 'Barely drank water', 'Ate junk after training', 'Trained on an empty stomach and felt weak', 'Did not track what I ate'],
+      mistakes2: ['Guessed calories, weight is not changing', 'Weekend eating undid the week', 'Cut food too hard and strength dropped', 'Ate too little on training days', 'Relied on supplements instead of food'] }
   ]},
   { name: 'Programming', keys: ['programming', 'coding', 'code', 'developer', 'javascript', 'python', 'програм', 'код'], subs: [
-    { name: 'Writing code', mistakes: ['Copied code I did not understand', 'Wrote too much before running it', 'Bad variable names confused me later', 'Repeated the same code in many places', 'Did not save or commit before a big change'] },
-    { name: 'Debugging', mistakes: ['Did not read the error message', 'Changed things at random', 'Fixed the symptom, not the cause', 'Did not check the console', 'Assumed instead of testing'] },
-    { name: 'Planning', mistakes: ['Started coding with no plan', 'Tried to build everything at once', 'Tutorial after tutorial, no own project', 'Picked a task far too big', 'Did not break the task into steps'] }
+    { name: 'Writing code', mistakes: ['Copied code I did not understand', 'Wrote too much before running it', 'Bad variable names confused me later', 'Repeated the same code in many places', 'Did not save or commit before a big change'],
+      mistakes2: ['One function does too many things', 'No test for the tricky part', 'Clever code I could not read a week later', 'Ignored edge cases (empty, zero, missing)', 'Added a library for a tiny task'] },
+    { name: 'Debugging', mistakes: ['Did not read the error message', 'Changed things at random', 'Fixed the symptom, not the cause', 'Did not check the console', 'Assumed instead of testing'],
+      mistakes2: ['Did not reproduce the bug first', 'Changed several things at once', 'Did not read the docs or the source', 'No logging where it broke', 'Blamed the tool before checking my code'] },
+    { name: 'Planning', mistakes: ['Started coding with no plan', 'Tried to build everything at once', 'Tutorial after tutorial, no own project', 'Picked a task far too big', 'Did not break the task into steps'],
+      mistakes2: ['Optimised before it worked', 'No small first version', 'Underestimated the time by a lot', 'Rewrote everything instead of fixing', 'Did not ask anyone for feedback'] }
   ]}
 ];
 
@@ -201,11 +220,28 @@ function breakdown(s) {
   return { list: order.map(function (k) { return map[k]; }).sort(function (a, b) { return b.count - a.count; }), total: total, map: map };
 }
 
+function isOpenExp(m) { return !!m.next && (!m.exp || m.exp === 'open'); }
+function openExps(s) {
+  var out = [];
+  s.log.forEach(function (m, i) { if (isOpenExp(m)) out.push({ m: m, i: i }); });
+  return out.reverse();
+}
+function playerStats() {
+  var p = { level: 0, mistakes: 0, fresh: 0, worked: 0 };
+  S.skills.forEach(function (s) {
+    p.level += s.level;
+    s.log.forEach(function (m) { p.mistakes++; if (m.isNew) p.fresh++; if (m.exp === 'worked') p.worked++; });
+  });
+  TITLES.forEach(function (t, i) { if (p.mistakes >= t[0]) { p.title = t[1]; p.nextTitle = TITLES[i + 1]; } });
+  return p;
+}
+
 function addMistake(s, m) {
   var seen = s.log.some(function (x) { return norm(x.what) === norm(m.what); });
   m.isNew = !seen;
   m.xp = seen ? XP_REPEAT : XP_NEW;
   m.t = Date.now();
+  if (m.next) m.exp = 'open';
   s.log.push(m);
   s.xp += m.xp;
   toast('+' + fmt(m.xp) + ' XP' + (m.isNew ? ' — NEW MISTAKE' : ''));
@@ -246,7 +282,19 @@ function win(ru, en, body, cls) {
 }
 
 function listScreen() {
-  var h = '<div class="label">[Your Skills]</div>';
+  var h = '';
+  if (S.skills.length) {
+    var p = playerStats();
+    h += '<div class="label">[Status]</div><div class="frame">' +
+      '<div class="row"><span>Player</span><span class="lv">Lv.' + p.level + '</span></div>' +
+      '<div class="buff">-Title: ' + esc(p.title) + '</div>' +
+      '<div class="small">' + (p.nextTitle ? 'Next title "' + esc(p.nextTitle[1]) + '" at ' + p.nextTitle[0] + ' mistakes analysed.' : 'Highest title reached.') + '</div>' +
+      '<div class="subhead"><span>Mistakes analysed</span><span>' + p.mistakes + '</span></div>' +
+      '<div class="subhead"><span>New mistakes</span><span>' + p.fresh + '</span></div>' +
+      '<div class="subhead"><span>Experiments that worked</span><span>' + p.worked + '</span></div>' +
+      '<div class="small" style="margin-top:8px">Player level = all your skill levels added together.</div></div>';
+  }
+  h += '<div class="label">[Your Skills]</div>';
   if (!S.skills.length) {
     h += '<div class="frame"><p>No skills yet.</p><p class="small">Pick one thing you want to get better at. You level it up by making mistakes and understanding them.</p></div>';
   }
@@ -325,17 +373,34 @@ function skillScreen() {
     });
     var o = b.map['other'];
     if (o) h += '<div class="subhead"><span class="small">Other (fits no sub-skill)</span><span class="small">' + fmt(o.xp) + ' XP</span></div>';
+    if (o && o.count >= OTHER_LIMIT && s.subs.length < MAX_SUBS) {
+      h += '<p class="small" style="margin:12px 0 8px;color:var(--c2)">' + o.count + ' mistakes on this level fit no sub-skill. Maybe a sub-skill is missing.</p>' +
+        '<button class="btn ghost" data-a="addSubOpen">+ Add a sub-skill</button>';
+    }
   }
   h += '</div>';
   if (s.level === 0 && s.xp >= n) h += '<button class="btn big" data-a="chooseSubs">Training complete — choose sub-skills</button>';
   else h += '<button class="btn big" data-a="logOpen">Log a mistake</button>';
 
+  var exps = openExps(s);
+  if (exps.length) {
+    h += '<div class="label">[Experiments]</div><div class="frame"><p class="small">Things you said you would try. Try one, then report back.</p>';
+    exps.slice(0, 5).forEach(function (x) {
+      h += '<div class="entry"><div class="what">' + esc(x.m.next) + '<span class="tag">' + esc(x.m.sub) + '</span></div>' +
+        '<div class="small">After: ' + esc(x.m.what) + '</div><div class="btns" style="margin-bottom:0">' +
+        '<button class="chip" data-a="expWorked" data-i="' + x.i + '">It worked</button>' +
+        '<button class="chip" data-a="expFailed" data-i="' + x.i + '">Did not work — log it</button>' +
+        '<button class="chip" data-a="expDrop" data-i="' + x.i + '">Drop</button></div></div>';
+    });
+    if (exps.length > 5) h += '<div class="small">+ ' + (exps.length - 5) + ' more</div>';
+    h += '</div>';
+  }
   h += '<div class="label">[Mistake Log]</div><div class="frame">';
   if (!s.log.length) h += '<p class="small" style="margin:0">Empty. Go and try something. When it goes wrong, come back and write it down.</p>';
   s.log.slice().reverse().slice(0, 30).forEach(function (m) {
     h += '<div class="entry"><div class="what">' + esc(m.what) + '<span class="tag">' + esc(m.sub) + '</span>' +
       '<span class="tag' + (m.isNew ? ' new' : '') + '">+' + fmt(m.xp) + ' XP' + (m.isNew ? ' NEW' : '') + '</span></div>' +
-      '<div class="small">Why: ' + esc(m.why) + '</div>' + (m.next ? '<div class="small">Next time: ' + esc(m.next) + '</div>' : '') + '</div>';
+      '<div class="small">Why: ' + esc(m.why) + '</div>' + (m.next ? '<div class="small">Next time: ' + esc(m.next) + (m.exp === 'worked' ? ' <span class="tag new">WORKED</span>' : m.exp === 'failed' ? ' <span class="tag">DID NOT WORK</span>' : '') + '</div>' : '') + '</div>';
   });
   h += '</div><div class="btns split"><button class="btn ghost" data-a="list">&lt; Back</button><span>' +
     (s.level >= 1 ? '<button class="btn ghost" data-a="custom"' + (s.level < 3 ? ' disabled title="Unlocks at Lv.3"' : '') + '>Customize' + (s.level < 3 ? ' (Lv.3)' : '') + '</button> ' : '') +
@@ -357,13 +422,14 @@ function logScreen() {
       }).join('') + '</div>';
     var idx = s.subs.indexOf(f.sub), pack = s.pack != null ? PACKS[s.pack] : null;
     if (pack && idx >= 0 && pack.subs[idx]) {
-      h += '<div class="small">Typical mistakes — tap one or write your own:</div><div class="btns">' +
-        pack.subs[idx].mistakes.map(function (t) { return '<button type="button" class="chip" data-a="fill" data-f="what" data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
+      var tier2 = s.level >= 2 && pack.subs[idx].mistakes2;
+      h += '<div class="small">Typical mistakes' + (tier2 ? ' at Lv.2+' : '') + ' — tap one or write your own:</div><div class="btns">' +
+        (tier2 || pack.subs[idx].mistakes).map(function (t) { return '<button type="button" class="chip" data-a="fill" data-f="what" data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
     }
   }
   h += '<label for="what">What went wrong?</label><input type="text" id="what" data-f="what" maxlength="120" autocomplete="off" value="' + esc(f.what || '') + '">' +
     '<label for="why">Why did it happen?</label><input type="text" id="why" data-f="why" maxlength="160" autocomplete="off" value="' + esc(f.why || '') + '">' +
-    '<label for="next">What will I try next time? (optional)</label><input type="text" id="next" data-f="next" maxlength="160" autocomplete="off" value="' + esc(f.next || '') + '">' +
+    '<label for="next">What will I try next time? (optional — becomes an experiment)</label><input type="text" id="next" data-f="next" maxlength="160" autocomplete="off" value="' + esc(f.next || '') + '">' +
     '<div class="err">' + esc(V.err || '') + '</div>' +
     '<div class="btns split"><button type="button" class="btn ghost" data-a="open" data-id="' + s.id + '">&lt; Cancel</button><button class="btn">Get XP</button></div></form>';
   return win('ОШИБКА', 'MISTAKE', '<div class="label">[' + esc(s.name) + ' — ' + lvText(s) + ']</div>' + h);
@@ -379,6 +445,20 @@ function customScreen() {
     '</div><div class="err">' + esc(V.err || '') + '</div>' +
     '<div class="btns split"><button type="button" class="btn ghost" data-a="open" data-id="' + s.id + '">&lt; Cancel</button><button class="btn">Save</button></div></form>';
   return win('НАСТРОЙКА', 'CUSTOMIZE', h);
+}
+
+function addSubScreen() {
+  var s = skill(V.id), f = V.form;
+  var h = '<form data-submit="addSubSave"><div class="label">[' + esc(s.name) + ' — ' + lvText(s) + ']</div>' +
+    '<label for="n">Name of the new sub-skill</label><input type="text" id="n" data-f="n" maxlength="30" autocomplete="off" value="' + esc(f.n || '') + '">' +
+    '<div class="frame" style="margin-top:14px"><p class="small">Tick the "Other" mistakes that belong to it:</p>';
+  s.log.forEach(function (m, i) {
+    if (i < s.levelStart || norm(m.sub) !== 'other') return;
+    h += '<label class="check"><input type="checkbox" data-c="' + i + '"' + (f.mv && f.mv[i] ? ' checked' : '') + '><span>' + esc(m.what) + '</span></label>';
+  });
+  h += '</div><div class="err">' + esc(V.err || '') + '</div>' +
+    '<div class="btns split"><button type="button" class="btn ghost" data-a="open" data-id="' + s.id + '">&lt; Cancel</button><button class="btn">Add</button></div></form>';
+  return win('ПОДНАВЫК', 'SUB-SKILL', h);
 }
 
 function modalHtml() {
@@ -408,6 +488,7 @@ function modalHtml() {
     }
     if (sk.level === 3) body += '<p class="small">Unlocked: you can now customize this skill (rename sub-skills, change XP per level).</p>';
     body += '<button class="btn big" data-a="closeModal" style="margin-top:8px">OK</button>';
+    if (sk.level >= 3 && sk.subs.length) body += '<div class="btns" style="margin:10px 0 0"><button class="btn ghost" data-a="levelCustom">Change sub-skills</button></div>';
   }
   return '<div class="overlay">' + win('', '', head + body, cls) + '</div>';
 }
@@ -415,7 +496,7 @@ function modalHtml() {
 var shownScreen = null, shownModal = null;
 function render() {
   V.form = V.form || {};
-  var h = V.name === 'new' ? newScreen() : V.name === 'skill' ? skillScreen() : V.name === 'log' ? logScreen() : V.name === 'custom' ? customScreen() : listScreen();
+  var h = V.name === 'new' ? newScreen() : V.name === 'skill' ? skillScreen() : V.name === 'log' ? logScreen() : V.name === 'custom' ? customScreen() : V.name === 'addsub' ? addSubScreen() : listScreen();
   var app = document.getElementById('app'), modal = document.getElementById('modal');
   app.innerHTML = h;
   modal.innerHTML = modalHtml();
@@ -432,11 +513,12 @@ function createSkill(name, subs, pack) {
   S.skills.push(s); save();
   go({ name: 'skill', id: s.id });
 }
-function threeSubs(prefix) {
-  var subs = [0, 1, 2].map(function (i) { return (V.form[prefix + i] || '').trim(); });
-  if (subs.some(function (x) { return !x; })) return 'Fill in all 3 sub-skills.';
+function readSubs(prefix, n) {
+  var subs = [];
+  for (var i = 0; i < n; i++) subs.push((V.form[prefix + i] || '').trim());
+  if (subs.some(function (x) { return !x; })) return 'Fill in all ' + n + ' sub-skills.';
   if (subs.some(function (x) { return norm(x) === 'other'; })) return '"Other" is already used by the System. Pick another name.';
-  if (new Set(subs.map(norm)).size < 3) return 'The 3 sub-skills must be different.';
+  if (new Set(subs.map(norm)).size < n) return 'The sub-skills must be different.';
   return subs;
 }
 
@@ -456,7 +538,7 @@ var ACTIONS = {
   createBuilder: function () {
     var q = (V.form.q || '').trim();
     if (!q) { V.err = 'Type the skill first.'; return render(); }
-    var subs = threeSubs('b');
+    var subs = readSubs('b', 3);
     if (typeof subs === 'string') { V.err = subs; return render(); }
     createSkill(q, subs, null);
   },
@@ -469,13 +551,31 @@ var ACTIONS = {
     if (!m.sub) { V.err = s.level === 0 ? 'Give the mistake an area (one word).' : 'Pick where the mistake was.'; return render(); }
     if (!m.what) { V.err = 'Write what went wrong.'; return render(); }
     if (!m.why) { V.err = 'Write why it happened. That is the part that levels you up.'; return render(); }
+    if (f.fromExp != null && s.log[f.fromExp]) s.log[f.fromExp].exp = 'failed';
     V = { name: 'skill', id: s.id, form: {} };
     addMistake(s, m);
     render(); window.scrollTo(0, 0);
   },
+  expWorked: function (d) { skill(V.id).log[+d.i].exp = 'worked'; save(); toast('EXPERIMENT WORKED'); render(); },
+  expDrop: function (d) { skill(V.id).log[+d.i].exp = 'dropped'; save(); render(); },
+  expFailed: function (d) {
+    var s = skill(V.id), m = s.log[+d.i];
+    var known = s.level === 0 || s.subs.concat(['Other']).indexOf(m.sub) !== -1;
+    go({ name: 'log', id: s.id, form: { sub: known ? m.sub : '', what: 'Tried: ' + m.next + ' — did not work', fromExp: +d.i } });
+  },
+  addSubOpen: function () { go({ name: 'addsub', id: V.id, form: { mv: {} } }); },
+  addSubSave: function () {
+    var s = skill(V.id), name = (V.form.n || '').trim(), mv = V.form.mv || {};
+    if (!name) { V.err = 'Give the sub-skill a name.'; return render(); }
+    if (norm(name) === 'other' || s.subs.some(function (x) { return norm(x) === norm(name); })) { V.err = 'That name is already used. Pick another.'; return render(); }
+    s.subs.push(name);
+    Object.keys(mv).forEach(function (i) { if (mv[i] && s.log[i] && norm(s.log[i].sub) === 'other') s.log[i].sub = name; });
+    save(); go({ name: 'skill', id: s.id });
+  },
+  levelCustom: function () { var id = M.id; M = null; V = { name: 'skill', id: id }; ACTIONS.custom(); },
   chooseSubs: function () { openSubsChoice(skill(V.id)); render(); },
   confirmSubs: function () {
-    var s = skill(M.id), subs = threeSubs('s');
+    var s = skill(M.id), subs = readSubs('s', 3);
     if (typeof subs === 'string') { V.err = subs; return render(); }
     s.xp -= need(s); s.subs = subs; s.level = 1; s.levelStart = s.log.length;
     V.err = ''; V.form = {};
@@ -488,7 +588,7 @@ var ACTIONS = {
     go({ name: 'custom', id: s.id, form: f });
   },
   customSave: function () {
-    var s = skill(V.id), subs = threeSubs('c');
+    var s = skill(V.id), subs = readSubs('c', s.subs.length);
     if (typeof subs === 'string') { V.err = subs; return render(); }
     var cn = String(V.form.cn || '').trim(), num = cn ? Math.round(+cn) : null;
     if (cn && !(num >= 5 && num <= 999)) { V.err = 'XP per level must be a number from 5 to 999.'; return render(); }
@@ -523,6 +623,12 @@ document.addEventListener('submit', function (e) {
   e.preventDefault();
   var a = e.target.dataset.submit;
   if (a) ACTIONS[a]();
+});
+document.addEventListener('change', function (e) {
+  var c = e.target.dataset.c;
+  if (c == null) return;
+  V.form.mv = V.form.mv || {};
+  V.form.mv[c] = e.target.checked;
 });
 document.addEventListener('input', function (e) {
   var f = e.target.dataset.f;
